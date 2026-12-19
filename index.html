@@ -251,6 +251,25 @@ button{min-height:48px}
 #dpad button{width:58px;height:58px;border-radius:18px;background:rgba(16,20,64,.55);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #rbtns button{min-height:48px;border-radius:14px}
 #create{background:linear-gradient(180deg,rgba(8,12,48,.25),rgba(8,12,48,.78)),url(assets/title-key.webp) center 12%/cover no-repeat}
+
+/* === Watercolor storybook conversion (rules unchanged) === */
+#app::after{content:"";position:absolute;inset:0;z-index:97;pointer-events:none;opacity:.10;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+#title{background:linear-gradient(180deg,rgba(30,40,80,.05) 0%,rgba(30,40,80,0) 38%,rgba(24,32,72,.48) 70%,rgba(14,20,54,.88) 100%),url(assets/wc-title.webp) center 22%/cover no-repeat!important}
+#create{background:linear-gradient(180deg,rgba(24,32,72,.30),rgba(14,20,54,.82)),url(assets/wc-title.webp) center 14%/cover no-repeat}
+#tw{background:url(assets/wc-taiwan.webp) center/cover no-repeat}
+#town{background:linear-gradient(180deg,rgba(255,248,225,.10),rgba(20,40,30,.42)),url(assets/wc-coast.webp) center 30%/cover no-repeat}
+#menu{background:linear-gradient(rgba(16,26,52,.90),rgba(16,26,52,.94)),url(assets/wc-forest.webp) center/cover}
+.win{background:linear-gradient(165deg,rgba(38,44,96,.93),rgba(20,26,68,.95));border:2px solid #d9b96a;border-radius:18px 14px 20px 13px/14px 20px 13px 18px;box-shadow:inset 0 0 0 2px rgba(20,26,68,.9),inset 0 0 22px rgba(233,196,106,.14),0 8px 20px rgba(10,16,44,.5)}
+button{background:linear-gradient(170deg,#fdf6df,#f3e3ba);color:#4a3418;border:2px solid #b98d4f;border-radius:16px 12px 17px 11px/12px 17px 11px 16px;box-shadow:0 3px 0 #8a6535,0 6px 14px rgba(20,30,60,.35);font-family:var(--serif);font-weight:700}
+button:active{background:linear-gradient(170deg,#ffe9a8,#e9c46a);color:#4a3418;transform:translateY(2px);box-shadow:0 1px 0 #8a6535}
+button.gold{background:linear-gradient(170deg,#c8452c,#93301e);color:#fff3d6;border-color:#e9c46a;box-shadow:0 3px 0 #5f1d10,0 6px 14px rgba(20,30,60,.4)}
+#dpad button{background:rgba(253,246,223,.82);color:#4a3418;border-color:#b98d4f}
+#rbtns button{background:rgba(253,246,223,.88)}
+#title h1{color:#fff8dc;text-shadow:0 2px 0 #7a4a16,0 5px 0 rgba(90,50,10,.45),0 0 36px rgba(255,205,90,.8),0 12px 30px rgba(10,20,50,.7)}
+#b-en{border:3px solid #d9b96a;border-radius:20px 16px 22px 15px/16px 22px 15px 20px}
+.en .em img,.pfs{filter:saturate(1.15) contrast(1.04) drop-shadow(0 10px 8px rgba(30,40,70,.4))}
+#hud{background:rgba(253,246,223,.90);color:#4a3418;border-color:#b98d4f}
+#hud .rg{color:#93301e}
 </style>
 </head>
 <body>
@@ -2166,22 +2185,19 @@ function bgScene(key){
 }
 
 /* ===== v14 每城市戰鬥背景（17站特色＋日/夕/夜變化） ===== */
-const CITYBG={};const BATTLETEX=new Image();BATTLETEX.src='assets/battle-coast.webp';BATTLETEX.onload=()=>{for(const k in CITYBG)delete CITYBG[k];const be=document.getElementById('b-en');if(be&&typeof B!=='undefined'&&B&&B.zone&&B.zone[0]==='S')be.style.backgroundImage=`url(${cityBattleBG(+B.zone.slice(1).split('-')[0],+B.zone.split('-')[1]||0)})`};
+const CITYBG={};const WCIMG={};['coast','forest','taiwan'].forEach(k=>{const im=new Image();im.src='assets/wc-'+k+'.webp';im.onload=()=>{for(const q in CITYBG)delete CITYBG[q];const be=document.getElementById('b-en');if(be&&typeof B!=='undefined'&&B&&B.zone&&B.zone[0]==='S')be.style.backgroundImage=`url(${cityBattleBG(+B.zone.slice(1).split('-')[0],+B.zone.split('-')[1]||0)})`};WCIMG[k]=im});const BATTLETEX=WCIMG.coast;
 function cityBattleBG(i,v){
  const key=i+'-'+v;if(CITYBG[key])return CITYBG[key];
  const a=CITY_ART[i]||CITY_ART[0],W=520,H=420,hz=205,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  const skies=[a.sky,['#4a4a9a','#ff8a6a','#ffd8a0'],['#0a0a2e','#24306e','#5a4a8a']][v];
  const grad=(y0,y1,cols)=>{const q=g.createLinearGradient(0,y0,0,y1);cols.forEach((x,j)=>q.addColorStop(j/(cols.length-1),x));return q};
  g.fillStyle=grad(0,hz,skies);g.fillRect(0,0,W,hz+2);
- if(BATTLETEX.complete&&BATTLETEX.naturalWidth){const iw=BATTLETEX.naturalWidth,ih=BATTLETEX.naturalHeight,sc=Math.max(W/iw,H/ih),dw=iw*sc,dh=ih*sc;g.drawImage(BATTLETEX,(W-dw)/2+(i%5-2)*36,(H-dh)*.62,dw,dh);
+ const TEX=([3,5,6,8,11,15].includes(i)?WCIMG.forest:WCIMG.coast);if(TEX&&TEX.complete&&TEX.naturalWidth){const iw=TEX.naturalWidth,ih=TEX.naturalHeight,sc=Math.max(W/iw,H/ih)*1.06,dw=iw*sc,dh=ih*sc;g.drawImage(TEX,(W-dw)/2+(i%5-2)*30,(H-dh)*.58,dw,dh);
   // per-city / time tint over the praised battle artwork (keep photo quality, vary mood)
   const tints=[a.accent+'22','rgba(255,110,60,.28)','rgba(10,16,70,.42)'][v];g.fillStyle=tints;g.fillRect(0,0,W,H);
   const lg=g.createLinearGradient(0,H*.45,0,H);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(8,14,40,.34)');g.fillStyle=lg;g.fillRect(0,0,W,H)}
- if(v===2){g.fillStyle='#fff';for(let k=0;k<70;k++)g.fillRect((k*73)%W,(k*37)%150,2,2);g.fillStyle='#f4f0d8';g.beginPath();g.arc(440,58,24,0,7);g.fill();g.fillStyle=skies[0];g.beginPath();g.arc(430,50,22,0,7);g.fill()}
- else{const sx=v?390:90,sy=v?150:62,q=g.createRadialGradient(sx,sy,4,sx,sy,90);q.addColorStop(0,'rgba(255,240,180,.95)');q.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=q;g.fillRect(sx-90,sy-90,180,180);g.fillStyle='#fff3b0';g.beginPath();g.arc(sx,sy,24,0,7);g.fill()}
- g.fillStyle=v===2?'rgba(200,210,255,.75)':'rgba(255,255,255,.88)';
- for(let k=0;k<5;k++){const x=(k*127+i*31)%W,y=34+(k*29)%80;g.beginPath();g.ellipse(x,y,44,13,0,0,7);g.ellipse(x+24,y-9,26,13,0,0,7);g.fill()}
- const sil=v===2?'rgba(20,28,56,.82)':'rgba(44,74,104,.40)',sil2=v===2?'rgba(29,42,77,.78)':'rgba(61,101,136,.34)';
+ if(v===2){g.fillStyle='#fff';for(let k=0;k<70;k++)g.fillRect((k*73)%W,(k*37)%150,2,2)}
+ const sil=v===2?'rgba(20,28,56,.55)':'rgba(44,74,104,.20)',sil2=v===2?'rgba(29,42,77,.5)':'rgba(61,101,136,.16)';
  const R=(x,y,w,h,col=sil)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  const T=(x,y,w,h,col=sil)=>{g.fillStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(x+w/2,y-h);g.lineTo(x+w,y);g.closePath();g.fill()};
  const C=(x,y,r,col=sil)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
@@ -2190,8 +2206,6 @@ function cityBattleBG(i,v){
  const crane=x=>{R(x,hz-110,8,110);R(x,hz-118,110,8);R(x+92,hz-118,4,54);R(x+76,hz-64,36,20,a.accent)};
  const bridge=(x,w=190)=>{g.strokeStyle=sil;g.lineWidth=9;g.beginPath();g.arc(x+w/2,hz+12,w/2,Math.PI,0);g.stroke();for(let k=0;k<7;k++)R(x+k*w/6,hz-44,6,44)};
  const windmill=x=>{R(x,hz-96,7,96,'#e8f2f8');g.strokeStyle='#fff';g.lineWidth=6;for(let k=0;k<3;k++){const q=k*2.09+.6;g.beginPath();g.moveTo(x+3,hz-96);g.lineTo(x+3+Math.cos(q)*42,hz-96+Math.sin(q)*42);g.stroke()}};
- // distant hills
- g.fillStyle=sil2;g.globalAlpha=.55;g.beginPath();g.moveTo(0,hz);for(let x=0;x<=W;x+=52)g.lineTo(x,hz-34-((x+i*17)%53));g.lineTo(W,hz);g.fill();g.globalAlpha=1;
  switch(i){
   case 0:tower(390,132,26);C(90,hz-34,38,'#2f7d4f');T(20,hz,130,58,sil2);break;
   case 1:crane(36);R(392,hz-150,42,150,sil2);T(386,hz-150,54,30,a.accent);break;
@@ -2212,10 +2226,6 @@ function cityBattleBG(i,v){
   default:bridge(316,190);C(104,hz-122,40,'#f97316');T(78,hz-88,52,44,'#7a3b2e');break;
  }
  if(v===2){g.fillStyle='#ffe58a';for(let k=0;k<42;k++)g.fillRect((k*61+i*13)%W,hz-70+(k*23)%62,4,5)}
- g.globalAlpha=.38;g.fillStyle=grad(hz,H,[a.pal[2],a.pal[0],a.pal[1]]);g.fillRect(0,hz,W,H-hz);g.globalAlpha=1;
- g.strokeStyle='rgba(0,0,0,.13)';g.lineWidth=2;for(let k=-10;k<=10;k++){g.beginPath();g.moveTo(W/2+k*16,hz);g.lineTo(W/2+k*72,H);g.stroke()}
- for(let k=1;k<7;k++){const y=hz+(H-hz)*Math.pow(k/7,1.7);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
- for(let k=0;k<46;k++){g.fillStyle=['#fff','#ffe14d','#ff8ab0'][k%3];g.beginPath();g.arc((k*83+i*29)%W,hz+18+(k*47)%180,2+(k%3),0,7);g.fill()}
  g.font='900 17px "Noto Serif TC",serif';g.textAlign='left';const label=a.icon+' '+(TW[i]?TW[i].n:'')+'・'+a.land;
  g.fillStyle='rgba(10,18,44,.66)';g.beginPath();g.roundRect(12,12,g.measureText(label).width+26,34,17);g.fill();g.strokeStyle=a.accent;g.lineWidth=2;g.stroke();g.fillStyle='#fff8dc';g.fillText(label,25,35);
  const q=g.createRadialGradient(W/2,H*.55,W*.3,W/2,H*.55,W*.85);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.38)');g.fillStyle=q;g.fillRect(0,0,W,H);
@@ -2671,13 +2681,13 @@ function drawWorld(t){
  labels.sort((a,b)=>b[5]-a[5]).forEach(([tx,x,y,fs,col])=>{ctx.font=`900 ${fs}px "Noto Serif TC",serif`;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=4;ctx.strokeStyle='rgba(10,8,30,.85)';ctx.strokeText(tx,x,y);ctx.fillStyle=col;ctx.fillText(tx,x,y)});
  if(ST.DC.wx==='rain'){ctx.fillStyle='rgba(60,70,90,.18)';ctx.fillRect(0,0,VW,VHt);ctx.strokeStyle='rgba(200,215,240,.55)';ctx.lineWidth=1.2;ctx.beginPath();for(let i=0;i<70;i++){const x=(hsh(i,3)%VW+t*.05*(1+i%3))%VW,y=(hsh(i,9)%VHt+t*.9*(1+i%2))%VHt;ctx.moveTo(x,y);ctx.lineTo(x-3,y+14)}ctx.stroke()}
  if(ST.DC.wx==='wind'){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<14;i++){const y=(hsh(i,5)%VHt),x=(hsh(i,7)%VW+t*.6*(1+i%3))%(VW+120)-60;ctx.moveTo(x,y);ctx.lineTo(x+50,y-3)}ctx.stroke()}
- const vg=ctx.createRadialGradient(VW/2,HY,VW*.3,VW/2,HY,VW*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VHt);
+ const wash=ctx.createLinearGradient(0,0,VW,VHt);wash.addColorStop(0,'rgba(255,214,140,.13)');wash.addColorStop(.5,'rgba(120,190,160,.07)');wash.addColorStop(1,'rgba(70,110,200,.13)');ctx.fillStyle=wash;ctx.fillRect(0,0,VW,VHt);const vg=ctx.createRadialGradient(VW/2,HY,VW*.3,VW/2,HY,VW*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(30,36,80,.34)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VHt);
 }
 /* ===== 立體台灣地圖 ===== */
 const RIDGE=[[121.55,24.95],[121.40,24.70],[121.25,24.40],[121.15,24.10],[121.05,23.80],[120.98,23.47],[120.92,23.15],[120.85,22.80],[120.80,22.45]];
 const RIVERS=[[[120.25,23.84],[120.55,23.83],[120.80,23.82],[121.05,23.75]],[[121.42,25.17],[121.50,25.05],[121.55,24.95]],[[120.43,22.48],[120.48,22.70],[120.62,22.95]]];
 function drawTaiwan(g,Wc,Hc,t,o={}){
- const sea=g.createLinearGradient(0,0,0,Hc);sea.addColorStop(0,'#2a6ab8');sea.addColorStop(.5,'#1a4a8e');sea.addColorStop(1,'#0c2a5e');g.fillStyle=sea;g.fillRect(0,0,Wc,Hc);
+ const sea=g.createLinearGradient(0,0,0,Hc);sea.addColorStop(0,'#2a6ab8');sea.addColorStop(.5,'#1a4a8e');sea.addColorStop(1,'#0c2a5e');g.fillStyle=sea;g.fillRect(0,0,Wc,Hc);if(typeof WCIMG!=='undefined'&&WCIMG.taiwan&&WCIMG.taiwan.complete&&WCIMG.taiwan.naturalWidth){const im=WCIMG.taiwan,sc2=Math.max(Wc/im.naturalWidth,Hc/im.naturalHeight);g.globalAlpha=.55;g.drawImage(im,(Wc-im.naturalWidth*sc2)/2,(Hc-im.naturalHeight*sc2)/2,im.naturalWidth*sc2,im.naturalHeight*sc2);g.globalAlpha=1;g.fillStyle='rgba(16,42,96,.28)';g.fillRect(0,0,Wc,Hc)}
  g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1.2;for(let i=0;i<Hc;i+=18){g.beginPath();for(let x=0;x<=Wc;x+=20){const y=i+Math.sin(t/800+x*.04+i)*3;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
  const lo0=119.75,lo1=122.25,la0=21.75,la1=25.45,TH=Math.min(14,Hc*.02),sc=Math.max(1,Math.min(Wc/(lo1-lo0),(Hc-26-TH)/((la1-la0)*.92))),ox=(Wc-(lo1-lo0)*sc)/2,oy=12;
  const P=([lo,la])=>[ox+(lo-lo0)*sc,oy+(la1-la)*sc*.92];
@@ -2687,7 +2697,7 @@ function drawTaiwan(g,Wc,Hc,t,o={}){
  for(let k=TH;k>0;k-=1){path(k);g.fillStyle=k>TH*.5?'#5a4a2a':'#7a6236';g.fill()}
  // 地表
  path();g.save();g.clip();
- const lg=g.createLinearGradient(P([120.1,23])[0],0,P([121.7,23])[0],0);lg.addColorStop(0,'#8ad06a');lg.addColorStop(.45,'#5aa84a');lg.addColorStop(1,'#4a9a48');g.fillStyle=lg;g.fillRect(0,0,Wc,Hc);
+ const lg=g.createLinearGradient(P([120.1,23])[0],0,P([121.7,23])[0],0);lg.addColorStop(0,'#8ad06a');lg.addColorStop(.45,'#5aa84a');lg.addColorStop(1,'#4a9a48');g.fillStyle=lg;g.fillRect(0,0,Wc,Hc);if(typeof WCIMG!=='undefined'&&WCIMG.taiwan&&WCIMG.taiwan.complete&&WCIMG.taiwan.naturalWidth){const im=WCIMG.taiwan,[ax,ay]=P([119.85,25.35]),[bx,by]=P([122.15,21.85]);g.globalAlpha=.92;g.drawImage(im,ax-(bx-ax)*.16,ay,(bx-ax)*1.32,(by-ay)*1.02);g.globalAlpha=1}
  // 高度起伏（中央山脈）
  RIDGE.forEach((q,k)=>{const[x,y]=P(q),r=sc*(.42+(k===5?.12:0));const gr=g.createRadialGradient(x+r*.15,y,r*.05,x,y,r);gr.addColorStop(0,'rgba(120,96,60,.95)');gr.addColorStop(.45,'rgba(70,110,50,.7)');gr.addColorStop(1,'rgba(70,120,50,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)});
  // 山影（東側較暗、西側高光）
