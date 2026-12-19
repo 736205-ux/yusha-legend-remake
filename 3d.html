@@ -1,0 +1,141 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>勇者傳說 3D 原型</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;background:#87ceeb}
+#c{position:fixed;inset:0}.hud{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
+.card{background:rgba(255,248,230,.92);border:3px solid #7a4a21;border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25);color:#3b2410}
+#title{font-weight:900;font-size:18px}#sub{font-size:12px}.bar{height:10px;background:#ddd;border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%}
+#hp i{background:#e33}#mp i{background:#36c}
+button{pointer-events:auto;border:3px solid #7a4a21;background:#fff3cf;border-radius:14px;padding:10px 14px;font-weight:800;font-size:16px;color:#3b2410;min-height:52px}button:active{transform:scale(.96)}
+#joy{position:fixed;left:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.7);z-index:6;touch-action:none}
+#stick{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(255,243,207,.95);border:3px solid #7a4a21}
+#acts{position:fixed;right:16px;bottom:calc(28px + env(safe-area-inset-bottom));display:grid;gap:10px;z-index:6}
+#msg{position:fixed;left:12px;right:12px;bottom:calc(170px + env(safe-area-inset-bottom));z-index:7;display:none}
+#battle{position:fixed;inset:auto 12px calc(170px + env(safe-area-inset-bottom)) 12px;z-index:8;display:none}
+#battle .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#start{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(transparent 40%,rgba(20,40,80,.55));padding:24px}
+#start .card{max-width:520px;text-align:center}h1{margin:4px;color:#17365d}
+select{font-size:17px;padding:10px;border-radius:12px;border:3px solid #7a4a21;background:#fff}
+</style></head><body><canvas id="c"></canvas>
+<div class="hud"><div class="card"><div id="title">勇者傳說 3D</div><div id="sub">屏東・鵝鑾鼻燈塔</div>
+<div class="bar" id="hp"><i style="width:100%"></i></div><div class="bar" id="mp"><i style="width:100%"></i></div>
+<div id="stat" style="font-size:13px;margin-top:4px">Lv1 HP60/60 MP30/30 金幣200 材料0/3</div></div>
+<div style="display:grid;gap:8px"><select id="city"></select><button id="sound">🔊 音樂</button></div></div>
+<div id="msg" class="card"></div>
+<div id="battle" class="card"><b id="btitle">戰鬥</b><div id="blog"></div><div class="row">
+<button data-a="atk">⚔️ 攻擊</button><button data-a="skill">🔥 火球術</button><button data-a="heal">💚 治癒</button><button data-a="run">🏃 逃跑</button></div></div>
+<div id="joy"><div id="stick"></div></div>
+<div id="acts"><button id="talk">💬 對話/考題</button><button id="fight">👹 遇敵</button><button id="healTown">🏨 旅店</button></div>
+<div id="start"><div class="card"><h1>勇者傳說 ～羈絆之光～ 3D</h1><p>台灣環島 JRPG 3D 原型：左搖桿移動，芽芽跟隨。探索城市、答在地考題、收集材料、回合制戰鬥，規則核心保留。</p><button id="go">▶ 開始冒險</button></div></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const CITIES=[
+['屏東','鵝鑾鼻燈塔',0x8fd8ff,0x69b96f,'洋蔥怪','鮪魚鱗片','恆春古城建於哪一年？','1875年'],
+['高雄','港灣與85大樓',0xffd9a0,0x7ab87a,'貨櫃怪','港灣螺絲','高雄港主要功能是？','國際商港'],
+['台南','安平古堡',0xffc9a3,0x86c06c,'劍獅怪','古堡磚','台南古稱？','府城'],
+['嘉義','阿里山小火車',0xbfe8ff,0x4f9e57,'神木怪','檜木香','阿里山著名的是？','日出雲海'],
+['雲林','北港朝天宮',0xffe3b3,0x79b657,'戲偶怪','香火袋','北港朝天宮主祀？','媽祖'],
+['彰化','鹿港老街',0xffd6c2,0x8fbf6a,'燈籠怪','老街磚','鹿港老街特色？','紅磚巷弄'],
+['南投','日月潭',0xaee6ff,0x5da866,'湖怪','潭水珠','日月潭在南投哪鄉？','魚池鄉'],
+['台中','高美風車',0xcfefff,0x74bd72,'珍奶怪','珍珠','台中名產飲品？','珍珠奶茶'],
+['苗栗','龍騰斷橋',0xffdfba,0x6fae5f,'草莓怪','草莓籽','苗栗大湖名產？','草莓'],
+['新竹','城隍廟',0xd8ecff,0x7cbb68,'晶片怪','晶片','新竹科學園區以何聞名？','半導體'],
+['桃園','大溪老街',0xffe0d1,0x82c06d,'飛機怪','機翼羽','桃園國際機場在哪區？','大園區'],
+['新北','九份紅燈籠',0xffc4b8,0x5f9e63,'天燈怪','天燈紙','九份以什麼景色聞名？','山城夜景'],
+['台北','台北101',0xbfe3ff,0x6fb36f,'烏雲怪','星光碎片','台北101曾是？','世界最高樓'],
+['基隆','基隆港雨景',0xa9cbe8,0x5f9a6b,'雨傘怪','雨滴珠','基隆多雨別稱？','雨都'],
+['宜蘭','龜山島',0xb8ecff,0x63b06a,'巨龜怪','龜甲片','龜山島外海屬哪縣？','宜蘭縣'],
+['花蓮','太魯閣峽谷',0xc9e7ff,0x4f9660,'岩石巨人','大理石','太魯閣以何地形聞名？','峽谷'],
+['台東','三仙台熱氣球',0xffd9b0,0x77ba68,'魔王影','星核碎片','三仙台著名橋名？','八拱跨海步橋']];
+let ci=0,player={lv:1,hp:60,maxhp:60,mp:30,maxmp:30,gold:200,mat:0},enemy=null,audio=null,musicOn=false;
+const $=id=>document.getElementById(id),sel=$('city');
+CITIES.forEach((c,i)=>{let o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+c[0];sel.append(o)});
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300),ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x446644,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(20,30,10);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(x,y,z,w,h,d,c,parent=scene){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+function cyl(x,y,z,r,h,c,parent=scene){let m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),mat(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+function sph(x,y,z,r,c,parent=scene,sx=1,sy=1,sz=1){let m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
+function cone(x,y,z,r,h,c,parent=scene){let m=new THREE.Mesh(new THREE.ConeGeometry(r,h,20),mat(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+// ground sea island
+let ground=new THREE.Mesh(new THREE.CylinderGeometry(34,36,2,48),mat(0x69b96f));ground.position.y=-1;ground.receiveShadow=true;scene.add(ground);
+let sea=new THREE.Mesh(new THREE.CircleGeometry(90,48),new THREE.MeshStandardMaterial({color:0x1e88c7,roughness:.25,metalness:.1}));sea.rotation.x=-Math.PI/2;sea.position.y=-1.6;scene.add(sea);
+// path
+box(0,.06,0,6,.12,58,0xe8d8a8);box(0,.07,0,58,.12,6,0xe8d8a8);
+// houses trees mountains deterministic
+for(let i=0;i<28;i++){let a=i/28*Math.PI*2,r=18+((i*7)%12),x=Math.cos(a)*r,z=Math.sin(a)*r;
+ if(i%3==0){box(x,1.5,z,4,3,4,[0xfff2d5,0xffd9c2,0xd9ecff][i%3]);cone(x,4,z,3.4,2.4,0xb55232)}
+ else{cyl(x,1,z,.35,2,0x7a4a21);sph(x,3,z,1.8,0x2f8f4e);sph(x+1,2.4,z,.2,1.2,0x3da35d)}}
+for(let i=0;i<10;i++){let a=i/10*Math.PI*2;cone(Math.cos(a)*42,5,Math.sin(a)*42,9,12,0x6b7f8f);cone(Math.cos(a)*42,10.5,Math.sin(a)*42,3,3,0xffffff)}
+let landmark=new THREE.Group();scene.add(landmark);
+function buildLandmark(){landmark.clear();let c=CITIES[ci];scene.background=new THREE.Color(c[2]);ground.material.color.set(c[3]);
+ // tower / landmark generic varied by index
+ let h=8+(ci%5)*2;cyl(0,h/2,-18,2.2,h,ci%2?0xffffff:0xf3d9a4,landmark);cone(0,h+1.5,-18,3,3,0xc0392b,landmark);
+ box(-8,3,-16,6,6,5,0xffe8c2,landmark);cone(-8,7.5,-16,4.5,3,0x8e44ad,landmark);
+ box(8,2.5,-16,5,5,5,0xd6ecff,landmark);sph(8,6,-16,2,0xffd166,landmark);
+ if(ci==12){box(0,14,-18,4,28,4,0x9fd8e8,landmark)} // 101
+ if(ci==0){cyl(0,7,-18,1.6,14,0xffffff,landmark);sph(0,14.5,-18,1.2,0xffee88,landmark)} // lighthouse
+ $('sub').textContent=c[0]+'・'+c[1];}
+// hero Q版
+let hero=new THREE.Group();scene.add(hero);
+sph(0,1.65,0,.62,0xffd2a8,hero);sph(0,2.05,-.08,.66,0x5b3418,hero,1,.72,1); // head hair
+cyl(0,.85,0,.55,1.1,0x2e6fd8,hero);box(-.75,.9,0,.28,.9,.28,0xffd2a8,hero);box(.75,.9,0,.28,.9,.28,0xffd2a8,hero);
+box(-.28,.18,0,.34,.5,.34,0x33415c,hero);box(.28,.18,0,.34,.5,.34,0x33415c,hero);
+let sword=box(.95,1.1,.2,.12,1.6,.12,0xdfefff,hero);sword.rotation.z=-.6;
+let shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,24),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.25}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.03;hero.add(shadow);
+// Yaya shiba sesame coat
+let yaya=new THREE.Group();scene.add(yaya);
+sph(0,.65,0,.55,0xb07a45,yaya,1.25,.85,.9);sph(.65,.9,0,.42,0xc98d54,yaya);sph(.85,.78,0,.22,0xfff3df,yaya);
+cone(.45,1.35,.25,.18,.4,0x8a5a30,yaya);cone(.45,1.35,-.25,.18,.4,0x8a5a30,yaya);
+[[-.35,.25],[.35,.25],[-.35,-.25],[.35,-.25]].forEach(p=>cyl(p[0],.25,p[1],.11,.5,0x8a5a30,yaya));
+let tail=cone(-.75,.95,0,.22,.7,0xd9b380,yaya);tail.rotation.z=1.1;
+// NPC + monster roaming
+let npc=new THREE.Group();scene.add(npc);npc.position.set(6,0,4);sph(0,1.6,0,.55,0xffd2a8,npc);cyl(0,.8,0,.5,1.1,0xe67e22,npc);cone(0,2.25,0,.7,.7,0xf1c40f,npc);
+let mon=new THREE.Group();scene.add(mon);mon.position.set(-7,0,-4);sph(0,1.2,0,1,0x9b59b6,mon);sph(-.35,1.5,.85,.16,0xffffff,mon);sph(.35,1.5,.85,.16,0xffffff,mon);cone(0,2.5,0,.45,1,0xe74c3c,mon);
+let pos=new THREE.Vector3(0,0,10),vel={x:0,z:0},keys={},t=0;
+function hud(){$('stat').textContent=`Lv${player.lv} HP${player.hp}/${player.maxhp} MP${player.mp}/${player.maxmp} 金幣${player.gold} 材料${player.mat}/3`;
+ $('hp').firstElementChild.style.width=(player.hp/player.maxhp*100)+'%';$('mp').firstElementChild.style.width=(player.mp/player.maxmp*100)+'%'}
+function msg(s){$('msg').style.display='block';$('msg').innerHTML=s;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').style.display='none',4200)}
+function beep(f=660,d=.12,type='sine',v=.08){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
+let notes=[523,587,659,784,659,587,523,440],ni=0;
+setInterval(()=>{if(musicOn)beep(notes[ni++%notes.length],.35,'triangle',.045)},420);
+$('sound').onclick=()=>{audio=audio||new (AudioContext||webkitAudioContext)();musicOn=!musicOn;$('sound').textContent=musicOn?'🔇 音樂':'🔊 音樂'};
+$('go').onclick=()=>{$('start').style.display='none';audio=audio||new (AudioContext||webkitAudioContext)();musicOn=true;msg('歡迎來到'+CITIES[ci][0]+'！左搖桿移動，靠近 NPC 按對話/考題。')};
+sel.onchange=()=>{ci=+sel.value;player.mat=0;buildLandmark();hud();msg('抵達 '+CITIES[ci][0]+'・'+CITIES[ci][1]+'，收集3個'+CITIES[ci][5])};
+$('talk').onclick=()=>{let c=CITIES[ci];if(pos.distanceTo(npc.position)>7){msg('走近橘衣 NPC 再對話喔');return}
+ let ans=prompt(c[6]+'\n（答對得材料與金幣）');if(ans&&ans.includes(c[7].slice(0,2))){player.mat=Math.min(3,player.mat+1);player.gold+=50;beep(880,.2);msg('答對了！得到 '+c[5]+'，金幣+50。反詐騙記得一聽二掛三查證。')}else msg('再想想，答案提示：'+c[7]);hud()};
+$('healTown').onclick=()=>{if(player.gold<20)return msg('金幣不足');player.gold-=20;player.hp=player.maxhp;player.mp=player.maxmp;beep(720,.25);msg('旅店休息，HP/MP 全回復');hud()};
+function startBattle(){let c=CITIES[ci];enemy={name:c[4],hp:35+ci*4,max:35+ci*4,atk:6+ci};$('battle').style.display='block';$('btitle').textContent='⚔️ '+c[0]+' '+enemy.name+' HP '+enemy.hp+'/'+enemy.max;$('blog').textContent='芽芽在旁邊加油！選指令。';beep(220,.2,'sawtooth',.06)}
+$('fight').onclick=startBattle;
+document.querySelectorAll('#battle button').forEach(b=>b.onclick=()=>{if(!enemy)return;let a=b.dataset.a,dmg=0;
+ if(a=='run'){enemy=null;$('battle').style.display='none';msg('成功逃跑');return}
+ if(a=='heal'){if(player.mp<6)return msg('MP不足');player.mp-=6;player.hp=Math.min(player.maxhp,player.hp+25);beep(990,.25);$('blog').textContent='治癒術 HP+25'}
+ else{if(a=='skill'){if(player.mp<8)return msg('MP不足');player.mp-=8;dmg=18+Math.random()*10;beep(1200,.18,'square',.05)}else{dmg=10+Math.random()*8;beep(500,.12,'square',.06)}
+  enemy.hp-=Math.round(dmg);mon.scale.setScalar(1.25);setTimeout(()=>mon.scale.setScalar(1),180);$('blog').textContent='造成 '+Math.round(dmg)+' 傷害！'}
+ if(enemy.hp<=0){player.gold+=60;player.mat=Math.min(3,player.mat+1);player.lv++;player.maxhp+=6;player.hp=player.maxhp;msg('勝利！金幣+60，得到'+CITIES[ci][5]+'，升級 Lv'+player.lv);enemy=null;$('battle').style.display='none';beep(1046,.35);hud();return}
+ let ed=Math.max(1,enemy.atk+Math.round(Math.random()*5)-2);player.hp-=ed;$('blog').textContent+=' 敵人反擊 -'+ed+' HP';
+ $('btitle').textContent='⚔️ '+enemy.name+' HP '+Math.max(0,enemy.hp)+'/'+enemy.max;
+ if(player.hp<=0){player.gold=Math.floor(player.gold*.9);player.hp=player.maxhp;player.mp=player.maxmp;enemy=null;$('battle').style.display='none';msg('全滅扣金幣10%，回旅店滿血')}hud()});
+// joystick
+let joy=$('joy'),stick=$('stick'),drag=false;
+function joyMove(e){let r=joy.getBoundingClientRect(),x=e.clientX-r.left-64,y=e.clientY-r.top-64,l=Math.hypot(x,y),m=Math.min(l,42);if(l>0){x=x/l*m;y=y/l*m}stick.style.left=(39+x)+'px';stick.style.top=(39+y)+'px';vel.x=x/42;vel.z=y/42}
+joy.addEventListener('pointerdown',e=>{drag=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener('pointermove',e=>drag&&joyMove(e));
+joy.addEventListener('pointerup',()=>{drag=false;vel={x:0,z:0};stick.style.left='39px';stick.style.top='39px'});
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+buildLandmark();hud();
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+ let kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),kz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ let mx=vel.x+kx,mz=vel.z+kz,l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+ pos.x=THREE.MathUtils.clamp(pos.x+mx*dt*9,-28,28);pos.z=THREE.MathUtils.clamp(pos.z+mz*dt*9,-28,28);
+ hero.position.copy(pos);hero.position.y=Math.abs(Math.sin(t*9))*(l>.1?.14:0);if(l>.1)hero.rotation.y=Math.atan2(mx,mz);
+ let target=pos.clone().add(new THREE.Vector3(-Math.sin(hero.rotation.y)*2.2,0,-Math.cos(hero.rotation.y)*2.2));
+ yaya.position.lerp(target,.06);yaya.position.y=Math.abs(Math.sin(t*11))*.12;yaya.rotation.y=hero.rotation.y;tail.rotation.x=Math.sin(t*8)*.5;
+ mon.position.y=Math.sin(t*3)*.25;mon.rotation.y+=dt*.7;npc.rotation.y=Math.sin(t*1.5)*.4;sea.position.y=-1.6+Math.sin(t)*.08;
+ cam.position.lerp(new THREE.Vector3(pos.x,17,pos.z+19),.06);cam.lookAt(pos.x,1,pos.z-3);ren.render(scene,cam)}
+requestAnimationFrame(loop);
+</script></body></html>

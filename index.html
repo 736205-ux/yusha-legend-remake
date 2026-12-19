@@ -3019,7 +3019,7 @@ document.querySelectorAll('.sndbtn').forEach(b=>{b.textContent=AU.on?'🔊':'�
 let titleTimer=null;
 function titleScreen(){
  show('title');const sv=load();
- $('#tbtns').innerHTML=(sv?`<button class="gold" id="t-cont">▶ 繼續冒險<br><small>${esc(sv.heroName)} Lv${sv.roster.hero.lv}・${CLS[sv.roster.hero.cls].n}</small></button>`:'')+`<button id="t-new">✦ 新的冒險</button>`;
+ $('#tbtns').innerHTML=(sv?`<button class="gold" id="t-cont">▶ 繼續冒險<br><small>${esc(sv.heroName)} Lv${sv.roster.hero.lv}・${CLS[sv.roster.hero.cls].n}</small></button>`:'')+`<button id="t-new">✦ 新的冒險</button><button onclick="location.href='3d.html'">🧊 3D 版原型</button>`;
  if(sv)$('#t-cont').onclick=()=>{sfx('sel');G=sv;G.bag=G.bag||{};if(G.stage==null||typeof G.lastTown!=='number'){G.stage=0;G.cleared=0;G.lmDone={};G.lastTown=0;G.pos=null}G.lmDone=G.lmDone||{};G.npcDone=G.npcDone||{};loadStage(G.stage);if(!G.pos||!MAP[G.pos.y]||'^~BLXND'.includes(MAP[G.pos.y][G.pos.x]||'^'))G.pos={...ST.start};for(const id in G.roster)G.roster[id].eq=G.roster[id].eq||{};applyHeroLook();snapCam();show('map')};
  $('#t-new').onclick=async()=>{
   sfx('sel');if(sv&&await ask('要覆蓋原本的冒險紀錄嗎？',['覆蓋','取消']))return;
