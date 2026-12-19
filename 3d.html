@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>勇者傳說 3D 原型</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;background:#87ceeb}
-#c{position:fixed;inset:0}.hud{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
+#c{position:fixed;inset:0;z-index:0;display:block}.hud{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
 .card{background:rgba(255,248,230,.92);border:3px solid #7a4a21;border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25);color:#3b2410}
 #title{font-weight:900;font-size:18px}#sub{font-size:12px}.bar{height:10px;background:#ddd;border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%}
 #hp i{background:#e33}#mp i{background:#36c}
@@ -12,7 +12,7 @@ button{pointer-events:auto;border:3px solid #7a4a21;background:#fff3cf;border-ra
 #msg{position:fixed;left:12px;right:12px;bottom:calc(170px + env(safe-area-inset-bottom));z-index:7;display:none}
 #battle{position:fixed;inset:auto 12px calc(170px + env(safe-area-inset-bottom)) 12px;z-index:8;display:none}
 #battle .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#start{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(transparent 40%,rgba(20,40,80,.55));padding:24px}
+#start{position:fixed;inset:0;z-index:20;pointer-events:auto;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(transparent 40%,rgba(20,40,80,.55));padding:24px}
 #start .card{max-width:520px;text-align:center}h1{margin:4px;color:#17365d}
 select{font-size:17px;padding:10px;border-radius:12px;border:3px solid #7a4a21;background:#fff}
 </style></head><body><canvas id="c"></canvas>
@@ -26,9 +26,43 @@ select{font-size:17px;padding:10px;border-radius:12px;border:3px solid #7a4a21;b
 <div id="joy"><div id="stick"></div></div>
 <div id="acts"><button id="talk">💬 對話/考題</button><button id="fight">👹 遇敵</button><button id="healTown">🏨 旅店</button></div>
 <div id="start"><div class="card"><h1>勇者傳說 ～羈絆之光～ 3D</h1><p>台灣環島 JRPG 3D 原型：左搖桿移動，芽芽跟隨。探索城市、答在地考題、收集材料、回合制戰鬥，規則核心保留。</p><button id="go">▶ 開始冒險</button></div></div>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'three';
+<script>
+// Start button works immediately even if 3D library is slow/blocked (iOS Safari)
+window.__started=false;
+document.addEventListener('DOMContentLoaded',function(){
+ var go=document.getElementById('go');
+ function startGame(e){ if(e)e.preventDefault(); window.__started=true;
+   var st=document.getElementById('start'); if(st)st.style.display='none';
+   var m=document.getElementById('msg'); if(m){m.style.display='block';m.textContent=window.__ready3d?'歡迎來到屏東！左搖桿移動，靠近 NPC 按對話/考題。':'3D 場景載入中…如果一直沒畫面，請重新整理或換 Safari 開啟。';}
+   if(window.__onStart)window.__onStart();
+ }
+ if(go){go.addEventListener('click',startGame);go.addEventListener('touchend',startGame,{passive:false});}
+});
+window.__loadThree=function(done){
+ var urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];
+ var i=0;
+ function tryNext(){
+   if(window.THREE)return done(null);
+   if(i>=urls.length)return done(new Error('Three.js CDN all failed'));
+   var sc=document.createElement('script');sc.src=urls[i++];
+   sc.onload=function(){window.THREE?done(null):tryNext()};
+   sc.onerror=tryNext;document.head.appendChild(sc);
+ }
+ tryNext();
+};
+</script>
+<script>
+window.__loadThree(function(err){
+ if(err||!window.THREE){
+   var m=document.getElementById('msg'); if(m){m.style.display='block';m.innerHTML='⚠️ 3D 載入失敗，可能是網路擋住程式庫。<br><button onclick="location.reload()">重新整理再試</button> <a href="index.html">先玩 2D 版</a>';}
+   return;
+ }
+ try{ initGame(); }catch(e){
+   var m=document.getElementById('msg'); if(m){m.style.display='block';m.innerHTML='⚠️ 3D 初始化失敗：'+e.message+'<br><button onclick="location.reload()">重新整理</button> <a href="index.html">先玩 2D 版</a>';}
+ }
+});
+function initGame(){
+const THREE=window.THREE;
 const CITIES=[
 ['屏東','鵝鑾鼻燈塔',0x8fd8ff,0x69b96f,'洋蔥怪','鮪魚鱗片','恆春古城建於哪一年？','1875年'],
 ['高雄','港灣與85大樓',0xffd9a0,0x7ab87a,'貨櫃怪','港灣螺絲','高雄港主要功能是？','國際商港'],
@@ -102,7 +136,7 @@ function beep(f=660,d=.12,type='sine',v=.08){if(!audio)return;let o=audio.create
 let notes=[523,587,659,784,659,587,523,440],ni=0;
 setInterval(()=>{if(musicOn)beep(notes[ni++%notes.length],.35,'triangle',.045)},420);
 $('sound').onclick=()=>{audio=audio||new (AudioContext||webkitAudioContext)();musicOn=!musicOn;$('sound').textContent=musicOn?'🔇 音樂':'🔊 音樂'};
-$('go').onclick=()=>{$('start').style.display='none';audio=audio||new (AudioContext||webkitAudioContext)();musicOn=true;msg('歡迎來到'+CITIES[ci][0]+'！左搖桿移動，靠近 NPC 按對話/考題。')};
+window.__ready3d=true;window.__onStart=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.resume)audio.resume();}catch(e){} musicOn=true;msg('歡迎來到'+CITIES[ci][0]+'！左搖桿移動，靠近 NPC 按對話/考題。')}; if(window.__started)window.__onStart();
 sel.onchange=()=>{ci=+sel.value;player.mat=0;buildLandmark();hud();msg('抵達 '+CITIES[ci][0]+'・'+CITIES[ci][1]+'，收集3個'+CITIES[ci][5])};
 $('talk').onclick=()=>{let c=CITIES[ci];if(pos.distanceTo(npc.position)>7){msg('走近橘衣 NPC 再對話喔');return}
  let ans=prompt(c[6]+'\n（答對得材料與金幣）');if(ans&&ans.includes(c[7].slice(0,2))){player.mat=Math.min(3,player.mat+1);player.gold+=50;beep(880,.2);msg('答對了！得到 '+c[5]+'，金幣+50。反詐騙記得一聽二掛三查證。')}else msg('再想想，答案提示：'+c[7]);hud()};
@@ -138,4 +172,5 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
  mon.position.y=Math.sin(t*3)*.25;mon.rotation.y+=dt*.7;npc.rotation.y=Math.sin(t*1.5)*.4;sea.position.y=-1.6+Math.sin(t)*.08;
  cam.position.lerp(new THREE.Vector3(pos.x,17,pos.z+19),.06);cam.lookAt(pos.x,1,pos.z-3);ren.render(scene,cam)}
 requestAnimationFrame(loop);
+} // initGame
 </script></body></html>
