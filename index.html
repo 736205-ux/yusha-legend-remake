@@ -204,6 +204,20 @@ button.better{background:linear-gradient(#3aa860,#1f6e3c)!important;border-color
 #shotov{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;color:#fff;text-align:center}
 #shotov img{max-width:92%;max-height:72vh;border:2px solid #ffd54a;border-radius:8px}
 
+
+/* === Monster remake: recognizable local silhouettes, grounded shadows, lively idle === */
+.en .em{animation:monIdle 2.2s ease-in-out infinite;transform-origin:50% 88%}
+.en .em::after{content:"";position:absolute;left:12%;right:12%;bottom:-4%;height:10%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.48),rgba(0,0,0,0) 68%);z-index:-1;animation:monShadow 2.2s ease-in-out infinite}
+.en .em img{width:min(126px,32vw);filter:saturate(1.12) contrast(1.06) drop-shadow(0 5px 4px rgba(0,0,0,.45))}
+.en.boss .em{animation:bossIdle 2.8s ease-in-out infinite}
+.en.boss .em::before{content:"";position:absolute;inset:-12% -8%;border-radius:50%;background:radial-gradient(circle,rgba(255,72,72,.34),rgba(255,180,40,.16) 48%,transparent 70%);z-index:-2;animation:bossAura 1.8s ease-in-out infinite alternate}
+.en.boss .em img{width:min(262px,66vw)}
+.en .enm{background:rgba(8,12,36,.72);border:1px solid rgba(255,213,74,.55);border-radius:999px;padding:2px 8px;margin-top:-2px;font-weight:800}
+@keyframes monIdle{0%,100%{transform:translateY(0) rotate(-.6deg) scale(1,1)}50%{transform:translateY(-7px) rotate(.7deg) scale(.99,1.02)}}
+@keyframes bossIdle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.018)}}
+@keyframes monShadow{50%{transform:scaleX(.82);opacity:.72}}
+@keyframes bossAura{from{transform:scale(.94);opacity:.65}to{transform:scale(1.06);opacity:1}}
+
 /* === GPT Style Guide v2: 2.5D anime fantasy, unified navy/gold, 48dp targets === */
 #title{background:linear-gradient(180deg,rgba(8,12,48,.18) 0%,rgba(8,12,48,0) 34%,rgba(8,12,48,.55) 72%,rgba(5,8,36,.92) 100%),url(assets/title-key.webp) center 18%/cover no-repeat!important;justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
 #title .stars,#tcv{display:none!important}
@@ -956,8 +970,66 @@ function drawMon(id,g,S){
  }
  g.restore();
 }
+
+/* ===== 怪物重造細節層：依名稱補專屬輪廓/道具，拒絕通用換色 ===== */
+function drawMonDetail(g,S,E){
+ const u=S/100,n=E.n||'',boss=!!E.boss;g.save();g.lineJoin='round';g.lineCap='round';
+ const col=(c,w=2)=>{g.strokeStyle=c;g.lineWidth=w*u},fill=c=>g.fillStyle=c;
+ const line=(c,w,...a)=>{col(c,w);g.beginPath();g.moveTo(a[0]*u,a[1]*u);for(let i=2;i<a.length;i+=2)g.lineTo(a[i]*u,a[i+1]*u);g.stroke()};
+ const curve=(c,w,x1,y1,x2,y2,x3,y3)=>{col(c,w);g.beginPath();g.moveTo(x1*u,y1*u);g.quadraticCurveTo(x2*u,y2*u,x3*u,y3*u);g.stroke()};
+ const ell=(c,x,y,rx,ry,r=0)=>{fill(c);g.beginPath();g.ellipse(x*u,y*u,rx*u,ry*u,r,0,7);g.fill()};
+ const circ=(c,x,y,r)=>ell(c,x,y,r,r);
+ const poly=(c,a)=>{fill(c);g.beginPath();g.moveTo(a[0]*u,a[1]*u);for(let i=2;i<a.length;i+=2)g.lineTo(a[i]*u,a[i+1]*u);g.closePath();g.fill();col('rgba(35,20,45,.65)',1.4);g.stroke()};
+ const steam=(x=50,y=18)=>[-10,0,10].forEach(dx=>curve('rgba(255,255,255,.82)',2.2,x+dx,y,x+dx-4,y-7,x+dx,y-14));
+ const sparkle=(x,y,r=4,c='#ffe88a')=>poly(c,[x,y-r,x+r*.28,y-r*.28,x+r,y,x+r*.28,y+r*.28,x,y+r,x-r*.28,y+r*.28,x-r,y,x-r*.28,y-r*.28]);
+ const has=(...a)=>a.some(x=>n.includes(x));
+ if(has('鮪魚')){poly('#26365e',[78,58,99,38,94,58,99,78]);curve('#dfe9f5',2,22,68,48,78,78,62);[34,46,58].forEach(x=>curve('rgba(255,255,255,.55)',1.5,x,42,x+5,56,x,70));poly('#ffd54a',[42,40,54,24,60,42])}
+ if(has('鯨鯊')){curve('#102a4a',4,8,60,28,72,52,64);[58,66,74].forEach(x=>curve('rgba(255,255,255,.65)',1.6,x,42,x+4,58,x,74));poly('#2a5a96',[38,72,58,88,66,70]);for(let i=0;i<18;i++)circ('rgba(255,255,255,.9)',22+(i*29)%62,38+(i*17)%30,1.5)}
+ if(has('豬腳')){steam(50,22);[38,50,62].forEach(x=>ell('#ffd9b0',x,82,6,8));ell('rgba(255,255,255,.5)',38,42,7,14,-.4);curve('#5a1c08',2,30,58,50,66,72,56)}
+ if(has('落山風','九降風','風車')){[28,50,72].forEach((y,i)=>{curve('#dff6ff',3,8,y,42,y-12,72,y);curve('#8ad8ff',2,58,y,82,y-8,90,y+4)});[22,76,88].forEach((x,i)=>ell(i?'#ffd54a':'#7ac74a',x,30+i*18,5,2.4,-.6))}
+ if(has('洋蔥')){[34,44,56,66].forEach(x=>curve('rgba(122,58,150,.55)',1.7,x,30,x-5,58,x,84));line('#3a9a4a',3,50,24,42,8);line('#57b84a',3,50,24,54,6);line('#3a9a4a',3,50,24,64,12);ell('#bfe8ff',24,66,3,5,.4);ell('#bfe8ff',76,66,3,5,-.4)}
+ if(has('蝦')){curve('#8a2a18',2,34,34,16,18,6,8);curve('#8a2a18',2,42,30,34,10,24,2);poly('#ff7a4a',[18,58,4,48,8,68,22,72]);poly('#ff7a4a',[82,58,96,48,92,68,78,72]);[42,54,66].forEach(x=>curve('rgba(122,32,16,.6)',1.7,x,42,x+4,60,x,78))}
+ if(has('牛奶','珍奶','珍珠','紅茶')){line('#e8344a',5,62,34,78,8);[34,46,58,68].forEach((x,i)=>circ('#2a1a12',x,80+(i%2)*6,5));ell('rgba(255,255,255,.55)',36,48,5,13,-.3);circ('#fff3d6',50,60,10);circ('#e8a03a',50,60,6)}
+ if(has('貨櫃')){[30,42,54,66].forEach(x=>line('rgba(20,30,60,.45)',2,x,30,x,82));line('#26324a',3,22,24,78,24);line('#26324a',2,50,24,50,12);poly('#ffd54a',[42,12,58,12,50,22]);if(boss){line('#26324a',5,20,58,6,42);line('#26324a',5,80,58,94,42)}}
+ if(has('烏魚子')){[42,54,66].forEach(y=>line('rgba(90,40,8,.55)',2,28,y,72,y-6));line('#7a4a1a',2,50,28,50,10);ell('rgba(255,255,255,.5)',38,46,8,4,-.5)}
+ if(has('牛肉湯','火雞肉飯','米粉','鼎邊趖','擂茶','扁食')){steam();line('#8a5a2a',3,66,34,88,10);line('#a86a32',3,72,36,94,16);[36,50,64].forEach(x=>ell(x===50?'#57a84a':'#e8b06a',x,42,6,4,.4))}
+ if(has('虱目魚','活魚')){[36,48,60].forEach(x=>curve('rgba(70,100,130,.55)',1.5,x,42,x+6,56,x,70));poly('#7a94aa',[78,58,98,42,94,58,98,74]);ell('rgba(255,255,255,.65)',34,48,8,4,-.4)}
+ if(has('棺材板','豆干','臭豆腐','阿給','便當')){line('rgba(90,50,18,.55)',2,26,38,74,38);line('rgba(90,50,18,.55)',2,26,74,74,74);if(has('便當')){[36,50,64].forEach(x=>circ(x===50?'#e8344a':'#57a84a',x,48,5));ell('#fff8e8',50,66,18,7)}if(has('臭豆腐'))steam(50,24)}
+ if(has('蝦捲','大腸')){[36,48,60].forEach(x=>curve('rgba(122,58,16,.65)',2,x,38,x+8,58,x,80));curve('#c83a2a',3,28,44,50,34,74,46)}
+ if(has('劍獅','木雕獅')){for(let i=0;i<12;i++){const a=i/12*Math.PI*2;poly(i%2?'#c83a2a':'#f0b83a',[50+Math.cos(a)*30,50+Math.sin(a)*30,50+Math.cos(a+.18)*43,50+Math.sin(a+.18)*43,50+Math.cos(a+.36)*30,50+Math.sin(a+.36)*30])}line('#dfe8f2',5,18,62,82,62);poly('#dfe8f2',[82,56,96,62,82,68]);line('#7a4a1a',4,18,56,18,70);circ('#ffd54a',28,82,4);circ('#ffd54a',72,82,4)}
+ if(has('檜木','神木','油桐')){[38,50,62].forEach(x=>curve('rgba(70,42,18,.65)',2,x,34,x-4,60,x,88));poly('#5a3a1a',[38,88,22,98,44,94]);poly('#5a3a1a',[62,88,78,98,56,94]);[24,50,76].forEach((x,i)=>circ(i===1?'#8ad86a':'#3a9a4a',x,24+(i%2)*8,13));if(has('油桐'))[30,50,70].forEach(x=>{for(let i=0;i<5;i++)ell('#fff',x+Math.cos(i*1.256)*5,34+Math.sin(i*1.256)*5,4,2.4,i)})}
+ if(has('火車','捷運','蒸汽魔')){circ('#fff6a0',50,44,7);[34,66].forEach(x=>{circ('#22242c',x,88,8);circ('#aab4c4',x,88,3)});line('#333845',3,18,96,82,96);steam(34,24);if(boss){poly('#c83030',[24,30,76,30,68,18,32,18]);sparkle(82,28,6,'#ffb04a')}}
+ if(has('雲海','烏雲')){[30,50,70].forEach(x=>curve('rgba(255,255,255,.75)',2,x,66,x-4,78,x,90));if(has('烏雲')){poly('#ffe14d',[56,58,42,82,54,82,44,98,72,72,58,72]);[28,76].forEach(x=>line('#7ac8ff',2,x,66,x-5,84))}}
+ if(has('花生','咖啡')){if(has('咖啡'))curve('#3a1c08',3,50,30,42,52,50,82);else for(let i=0;i<18;i++)circ('rgba(122,82,32,.45)',32+(i*23)%36,30+(i*17)%52,1.6);ell('rgba(255,255,255,.45)',38,42,6,10,-.4)}
+ if(has('醬油','酒罈')){ell('#f4e4c0',50,62,15,13);circ('#c83030',50,62,7);line('#7a4a1a',3,38,30,62,30)}
+ if(has('戲偶')){line('rgba(255,240,180,.9)',1.4,28,54,12,4);line('rgba(255,240,180,.9)',1.4,72,54,88,4);line('rgba(255,240,180,.9)',1.4,50,24,50,2);poly('#ffd54a',[34,24,42,8,50,20,58,8,66,24]);poly('#c83a3a',[24,66,10,88,34,82]);poly('#c83a3a',[76,66,90,88,66,82])}
+ if(has('肉圓','小籠包','營養三明治')){steam();[38,46,54,62].forEach(x=>curve('rgba(160,120,80,.65)',1.7,x,34,50,26,x,48));if(has('營養')){[40,54,68].forEach(y=>line(y===54?'#57a84a':'#e8a040',3,24,y,76,y))}}
+ if(has('蚵仔煎')){[34,48,62].forEach(x=>ell('#8a94a4',x,52,7,5,.4));curve('#c85a2a',3,26,66,50,56,76,66);ell('#57a84a',42,42,8,3,-.4);ell('#57a84a',60,42,8,3,.4)}
+ if(has('葡萄','草莓','水蜜桃','釋迦')){poly('#3a9a4a',[50,24,68,10,62,28]);line('#6a4a2a',3,50,26,50,12);sparkle(72,36,5,'#fff')}
+ if(has('牛舌餅','太陽餅')){[42,54,66].forEach(y=>curve('rgba(150,96,32,.55)',1.7,28,y,50,y-5,74,y));ell('rgba(255,255,255,.5)',38,42,8,4,-.4)}
+ if(has('綿羊')){for(let i=0;i<14;i++)circ('#fffaf0',26+(i*19)%50,34+(i*13)%38,8);curve('#8a6a4a',3,34,38,22,28,28,18);curve('#8a6a4a',3,66,38,78,28,72,18)}
+ if(has('猴')){curve('#7a4a22',4,74,76,96,70,90,46);ell('#f0c8a0',34,42,8,10);ell('#f0c8a0',66,42,8,10);if(has('溫泉')){ell('#fff',50,26,16,7);steam(50,18)}else curve('#ffd54a',4,72,58,88,52,90,38)}
+ if(has('消波塊')){poly('rgba(255,255,255,.28)',[50,18,66,58,50,72,34,58]);[30,70].forEach(x=>circ('#e8e0c8',x,76,4));curve('#7ac8ff',2,16,90,38,82,58,90);curve('#7ac8ff',2,52,92,74,84,92,92)}
+ if(has('慶記')){ell('rgba(255,255,255,.65)',42,42,4,12,-.2);[24,34,76].forEach(y=>line('#ffe88a',2,8,y,28,y));line('#8a5a10',2,38,72,62,72)}
+ if(has('晶片','晶圓')){for(let i=0;i<6;i++){line('#d8e4f0',2,24,34+i*8,12,34+i*8);line('#d8e4f0',2,76,34+i*8,88,34+i*8)}circ('#39d8ff',50,56,13);circ('#e8fbff',50,56,6);[34,66].forEach(x=>line('#39d8ff',1.6,50,56,x,38))}
+ if(has('紙飛機','客機')){[38,50,62].forEach(x=>circ('#bfe8ff',x,50,3.4));curve('rgba(255,255,255,.8)',3,18,78,42,88,72,80);if(boss){[30,70].forEach(x=>{ell('#39445a',x,70,9,6);circ('#bfe8ff',x,70,3)})}}
+ if(has('芋圓','麻糬','貢丸','鐵蛋')){line('#a86a32',3,24,88,76,24);[38,52,66].forEach((x,i)=>circ(['#b89ad8','#fff4e0','#8a5a34'][i],x,72-i*14,8));if(has('麻糬'))for(let i=0;i<12;i++)circ('rgba(180,150,100,.55)',34+(i*17)%34,42+(i*11)%34,1.3)}
+ if(has('天燈','火鳳')){ell('#ffdf6a',50,52,10,14);line('#7a2a10',2,38,78,62,78);poly('#fff3c8',[44,80,56,80,54,94,46,94]);if(has('火鳳')){poly('#ff7a2a',[28,54,4,30,16,62,4,74,32,70]);poly('#ff7a2a',[72,54,96,30,84,62,96,74,68,70]);sparkle(50,18,7,'#ffe14d')}}
+ if(has('加班殭屍')){poly('#26324a',[44,58,56,58,52,84,48,84]);ell('rgba(80,60,100,.55)',42,42,6,2);ell('rgba(80,60,100,.55)',58,42,6,2);ell('#fff',82,72,9,11);line('#8a5a2a',3,88,64,96,58)}
+ if(has('海鷗')){poly('#f4f8ff',[38,54,6,30,18,62,4,74,40,68]);poly('#f4f8ff',[62,54,94,30,82,62,96,74,60,68]);poly('#ffb02a',[44,48,56,48,50,60])}
+ if(has('雨傘')){[26,38,50,62,74].forEach(x=>curve('rgba(220,240,255,.75)',1.6,50,24,x,58,x,66));[24,76].forEach(x=>ell('#bfe8ff',x,76,3,5,.3))}
+ if(has('三星蔥')){[-14,-7,0,7,14].forEach(dx=>{line('#2f9a4a',4,50+dx*.4,52,50+dx,10+Math.abs(dx));line('#dff5d8',3,50+dx*.4,62,50+dx*.6,92)})}
+ if(has('鴨賞')){poly('#ffb02a',[38,46,62,46,50,58]);[42,56,70].forEach(y=>curve('rgba(90,40,16,.55)',2,30,y,50,y-5,72,y));steam(50,22)}
+ if(has('大理石','岩石巨人')){[34,50,66].forEach(x=>curve('rgba(90,100,130,.65)',1.7,x,30,x-6,56,x,84));poly('#8a94a8',[24,42,8,66,30,62]);poly('#8a94a8',[76,42,92,66,70,62])}
+ if(has('熱氣球')){[38,50,62].forEach(x=>curve('rgba(255,255,255,.65)',1.7,x,24,x-4,50,x,72));line('#7a4a22',2,38,72,44,86);line('#7a4a22',2,62,72,56,86);ell('#ffdf6a',50,82,5,7)}
+ if(has('蛟龍','石龍','巨龍')){poly('#e8d8b0',[36,24,22,4,42,16]);poly('#e8d8b0',[64,24,78,4,58,16]);[40,50,60].forEach(x=>poly('#fff',[x-3,42,x+3,42,x,50]));sparkle(82,24,6)}
+ if(has('巨龜')){poly('#3a7a3a',[38,30,30,12,48,22]);poly('#3a7a3a',[62,30,70,12,52,22]);curve('#bfe8ff',3,12,90,38,80,62,90);curve('#bfe8ff',3,48,94,74,84,94,92)}
+ if(has('撒旦諾斯','魔王')){poly('#2a0a3a',[30,52,2,24,12,62,2,82,34,72]);poly('#2a0a3a',[70,52,98,24,88,62,98,82,66,72]);circ('#ff3040',50,66,8);circ('#ffd54a',50,66,3.5);sparkle(18,24,6,'#c86aff');sparkle(82,24,6,'#c86aff')}
+ if(boss){sparkle(12,18,5);sparkle(88,18,5);curve('rgba(255,213,74,.85)',2.4,18,92,50,84,82,92)}
+ g.restore();
+}
 const MONURL={};
-function monURL(id){if(MONURL[id])return MONURL[id];const E=EN[id],big=E.boss?300:180;const c=document.createElement('canvas');c.width=c.height=big;const g=c.getContext('2d');g.translate(big*.07,big*.08);if(E.art&&E.art.re){drawMon(E.art.re,g,big*.86);recolor(c,...E.art.h)}else if(E.art)drawThing(g,big*.86,E.art);else drawMon(id,g,big*.86);
+function monURL(id){if(MONURL[id])return MONURL[id];const E=EN[id],big=E.boss?420:260;const c=document.createElement('canvas');c.width=c.height=big;const g=c.getContext('2d');g.translate(big*.07,big*.08);if(E.art&&E.art.re){drawMon(E.art.re,g,big*.86);recolor(c,...E.art.h)}else if(E.art)drawThing(g,big*.86,E.art);else drawMon(id,g,big*.86);drawMonDetail(g,big*.86,E);
  if(E.art&&E.art.elite){const g2=c.getContext('2d');g2.save();g2.setTransform(1,0,0,1,0,0);g2.globalCompositeOperation='destination-over';const q=g2.createRadialGradient(big/2,big/2,big*.1,big/2,big/2,big*.55);q.addColorStop(0,'rgba(255,200,60,.55)');q.addColorStop(1,'rgba(255,200,60,0)');g2.fillStyle=q;g2.fillRect(0,0,big,big);g2.restore()}
  if(E.art&&E.art.dark){recolor(c,-25,1.15,.7);const g2=c.getContext('2d');g2.save();g2.setTransform(1,0,0,1,0,0);g2.globalCompositeOperation='source-atop';g2.fillStyle='rgba(120,30,180,.28)';g2.fillRect(0,0,big,big);g2.restore();g2.save();g2.setTransform(1,0,0,1,0,0);g2.globalCompositeOperation='destination-over';const q=g2.createRadialGradient(big/2,big/2,big*.1,big/2,big/2,big*.55);q.addColorStop(0,'rgba(170,60,255,.5)');q.addColorStop(1,'rgba(170,60,255,0)');g2.fillStyle=q;g2.fillRect(0,0,big,big);g2.restore()}return MONURL[id]=c.toDataURL()}
 /* ===== 在地怪物產生器（造型 × 配色） ===== */
@@ -3114,7 +3186,7 @@ const STAGE={A:['#6cc0ff','#cfeeff','#5fb04c','#3f8a34'],B:['#3a7ab8','#a8d8c0',
 function buildBattle(zone){
  ELS.clear();SPRS.clear();
  const key=zone;$('#b-en').style.backgroundImage=`url(${key&&key[0]==='S'?cityBattleBG(+key.slice(1).split('-')[0],+key.split('-')[1]||0):bgScene(key)})`;$('#b-en').classList.toggle('bossst',!!B.boss);$('#b-ens').classList.toggle('withg',!!B.boss&&B.en.length>1);
- $('#b-ens').innerHTML='';B.en.forEach(e=>{const el=document.createElement('div');el.className='en'+(e.d.boss?' boss':'');el.innerHTML=`<div class="em"><img src="${monURL(e.id)}" alt=""></div><div class="enm">${esc(e.name)} ${ELEM[e.elem].i}</div><div class="bar"><i></i></div>`;el.onclick=()=>{if(B.pick&&B.pick.kind==='enemy'&&e.hp>0){sfx('sel');B.pick.res(e)}};$('#b-ens').appendChild(el);ELS.set(e,el)});
+ $('#b-ens').innerHTML='';B.en.forEach(e=>{const el=document.createElement('div');el.className='en'+(e.d.boss?' boss':'');el.querySelector&&0;el.innerHTML=`<div class="em"><img src="${monURL(e.id)}" alt=""></div><div class="enm">${esc(e.name)} ${ELEM[e.elem].i}</div><div class="bar"><i></i></div>`;el.onclick=()=>{if(B.pick&&B.pick.kind==='enemy'&&e.hp>0){sfx('sel');B.pick.res(e)}};el.querySelector('.em').style.animationDelay=(-Math.random()*1.8)+'s';$('#b-ens').appendChild(el);ELS.set(e,el)});
  $('#b-pf').innerHTML='';
  const ps=party();ps.forEach((m,i)=>{const im=document.createElement('img');im.className='pfs'+(Object.values(m.eq||{}).some(k=>GEAR[k]&&GEAR[k].glow)?' glow':'');im.src=bodyURL(m.id,1);im.style.animationDelay=(i*.25)+'s';$('#b-pf').appendChild(im);SPRS.set(m,im);
   im.onclick=()=>{if(!B.pick)return;if((B.pick.kind==='ally'&&m.hp>0)||(B.pick.kind==='dead'&&m.hp<=0)){sfx('sel');B.pick.res(m)}}});
