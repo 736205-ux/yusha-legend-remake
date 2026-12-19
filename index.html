@@ -243,7 +243,7 @@ button{min-height:48px}
 .en .em img{filter:drop-shadow(0 14px 10px rgba(0,0,0,.45));animation:monFloat 2.2s ease-in-out infinite}
 @keyframes monFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .enm{font-size:15px!important;font-weight:800;text-shadow:0 2px 6px #000}
-#tw{background:linear-gradient(180deg,rgba(8,16,60,.12),rgba(8,16,60,.55)),url(assets/taiwan-map.webp) center/cover no-repeat}
+#tw{background:linear-gradient(180deg,rgba(8,16,60,.12),rgba(8,16,60,.55)),url(assets/taiwan-fantasy.webp) center/cover no-repeat}
 #twcv{opacity:.92}
 #dlgwrap{align-items:flex-end;padding:0 10px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent 45%,rgba(0,0,20,.38))}
 #dlg{width:100%;max-height:46vh;overflow:auto;font-size:17px;line-height:1.65}
@@ -2494,6 +2494,8 @@ function groundTile(g,c,x,y,ph){
 /* ===== 美術地表繪製（手繪風：有機海岸線、淺灘漸層、懸崖、石板、泥土路、草地紋理、陰影）===== */
 const GPAL={beach:['#74b84e','#5f9e3e','#9ad064'],coast:['#6cae4a','#56923a','#92c85e'],city:['#66a648','#4f8a36','#8cc25c'],old:['#78b04a','#5e943a','#a0c862'],
  forest:['#4e8e38','#3a742a','#6aaa48'],mount:['#5e9a44','#477e34','#82b65a'],farm:['#7cbc4e','#62a03c','#a2d266'],lake:['#68ac48','#508f38','#8ec65e']};
+const MAPTEX={};['coast','forest','oldtown'].forEach(k=>{const i=new Image();i.src='assets/map-'+k+'.webp';i.onload=()=>{if(ST)buildGround()};MAPTEX[k]=i});
+const TWTEX=new Image();TWTEX.src='assets/taiwan-fantasy.webp';
 function buildGround(){
  const GWc=(W+MG*2)*T0,GHc=(HH+MG*2)*T0,s=T0,th=ST.C.th,pal=(typeof CITY_ART!=='undefined'&&CITY_ART[ST.C.i])?CITY_ART[ST.C.i].pal:(GPAL[th]||GPAL.coast),city=th==='city';
  const X0=-MG,Y0=-MG,X1=W+MG,Y1=HH+MG;
@@ -2566,6 +2568,10 @@ function buildGround(){
   if(R()<.18)for(let k=0;k<3;k++)blob(px+R()*s,py+R()*s,1.4,['#ffffff','#ffe14d','#ff9ac0'][k],.95)}
  // 11. 樹木/建物/山腳的柔和陰影（環境光遮蔽）
  for(const[x,y]of land){const c=T(x,y);if(!'TB^HLXN'.includes(c))continue;const[px,py]=P(x,y);const rg=g.createRadialGradient(px+s/2,py+s*.62,2,px+s/2,py+s*.62,s*.75);rg.addColorStop(0,'rgba(0,20,0,.38)');rg.addColorStop(1,'rgba(0,20,0,0)');g.fillStyle=rg;g.fillRect(px-s/2,py-s/2,s*2,s*2)}
+ // 11b. 精緻手繪奇幻地圖質感（依地形選等角城鎮/森林/海岸素材，柔光疊加保留可玩格線）
+ {const tk=(th==='forest'||th==='mount'||th==='farm'||th==='lake')?'forest':(th==='old'||th==='city')?'oldtown':'coast';const tx=MAPTEX[tk];
+  if(tx&&tx.complete&&tx.naturalWidth){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=.95;const pat=g.createPattern(tx,'repeat');if(pat){g.fillStyle=pat;g.fillRect(0,0,GWc,GHc)}g.restore();
+   g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.28;g.drawImage(tx,0,0,GWc,GHc);g.restore()}}
  // 12. 兩個動畫相位：浪花與泡沫
  GND=[0,1].map(ph=>{const c=document.createElement('canvas');c.width=GWc;c.height=GHc;const h=c.getContext('2d');h.drawImage(base,0,0);
   const RR=mulberry(99+ph);
@@ -2683,7 +2689,7 @@ function drawTaiwan(g,Wc,Hc,t,o={}){
  for(let k=TH;k>0;k-=1){path(k);g.fillStyle=k>TH*.5?'#5a4a2a':'#7a6236';g.fill()}
  // 地表
  path();g.save();g.clip();
- const lg=g.createLinearGradient(P([120.1,23])[0],0,P([121.7,23])[0],0);lg.addColorStop(0,'#8ad06a');lg.addColorStop(.45,'#5aa84a');lg.addColorStop(1,'#4a9a48');g.fillStyle=lg;g.fillRect(0,0,Wc,Hc);
+ const lg=g.createLinearGradient(P([120.1,23])[0],0,P([121.7,23])[0],0);lg.addColorStop(0,'#8ad06a');lg.addColorStop(.45,'#5aa84a');lg.addColorStop(1,'#4a9a48');g.fillStyle=lg;g.fillRect(0,0,Wc,Hc);if(TWTEX.complete&&TWTEX.naturalWidth){g.save();g.globalAlpha=.82;g.drawImage(TWTEX,0,0,Wc,Hc);g.globalCompositeOperation='soft-light';g.globalAlpha=.6;g.drawImage(TWTEX,0,0,Wc,Hc);g.restore()}
  // 高度起伏（中央山脈）
  RIDGE.forEach((q,k)=>{const[x,y]=P(q),r=sc*(.42+(k===5?.12:0));const gr=g.createRadialGradient(x+r*.15,y,r*.05,x,y,r);gr.addColorStop(0,'rgba(120,96,60,.95)');gr.addColorStop(.45,'rgba(70,110,50,.7)');gr.addColorStop(1,'rgba(70,120,50,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)});
  // 山影（東側較暗、西側高光）
