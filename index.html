@@ -243,7 +243,7 @@ button{min-height:48px}
 .en .em img{filter:drop-shadow(0 14px 10px rgba(0,0,0,.45));animation:monFloat 2.2s ease-in-out infinite}
 @keyframes monFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .enm{font-size:15px!important;font-weight:800;text-shadow:0 2px 6px #000}
-#tw{background:linear-gradient(180deg,rgba(8,16,60,.12),rgba(8,16,60,.55)),url(assets/taiwan-fantasy.webp) center/cover no-repeat}
+#tw{background:linear-gradient(180deg,rgba(8,16,60,.12),rgba(8,16,60,.55)),url(assets/taiwan-map.webp) center/cover no-repeat}
 #twcv{opacity:.92}
 #dlgwrap{align-items:flex-end;padding:0 10px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent 45%,rgba(0,0,20,.38))}
 #dlg{width:100%;max-height:46vh;overflow:auto;font-size:17px;line-height:1.65}
@@ -2166,18 +2166,22 @@ function bgScene(key){
 }
 
 /* ===== v14 每城市戰鬥背景（17站特色＋日/夕/夜變化） ===== */
-const CITYBG={};
+const CITYBG={};const BATTLETEX=new Image();BATTLETEX.src='assets/battle-coast.webp';BATTLETEX.onload=()=>{for(const k in CITYBG)delete CITYBG[k];const be=document.getElementById('b-en');if(be&&typeof B!=='undefined'&&B&&B.zone&&B.zone[0]==='S')be.style.backgroundImage=`url(${cityBattleBG(+B.zone.slice(1).split('-')[0],+B.zone.split('-')[1]||0)})`};
 function cityBattleBG(i,v){
  const key=i+'-'+v;if(CITYBG[key])return CITYBG[key];
  const a=CITY_ART[i]||CITY_ART[0],W=520,H=420,hz=205,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  const skies=[a.sky,['#4a4a9a','#ff8a6a','#ffd8a0'],['#0a0a2e','#24306e','#5a4a8a']][v];
  const grad=(y0,y1,cols)=>{const q=g.createLinearGradient(0,y0,0,y1);cols.forEach((x,j)=>q.addColorStop(j/(cols.length-1),x));return q};
  g.fillStyle=grad(0,hz,skies);g.fillRect(0,0,W,hz+2);
+ if(BATTLETEX.complete&&BATTLETEX.naturalWidth){const iw=BATTLETEX.naturalWidth,ih=BATTLETEX.naturalHeight,sc=Math.max(W/iw,H/ih),dw=iw*sc,dh=ih*sc;g.drawImage(BATTLETEX,(W-dw)/2+(i%5-2)*36,(H-dh)*.62,dw,dh);
+  // per-city / time tint over the praised battle artwork (keep photo quality, vary mood)
+  const tints=[a.accent+'22','rgba(255,110,60,.28)','rgba(10,16,70,.42)'][v];g.fillStyle=tints;g.fillRect(0,0,W,H);
+  const lg=g.createLinearGradient(0,H*.45,0,H);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(8,14,40,.34)');g.fillStyle=lg;g.fillRect(0,0,W,H)}
  if(v===2){g.fillStyle='#fff';for(let k=0;k<70;k++)g.fillRect((k*73)%W,(k*37)%150,2,2);g.fillStyle='#f4f0d8';g.beginPath();g.arc(440,58,24,0,7);g.fill();g.fillStyle=skies[0];g.beginPath();g.arc(430,50,22,0,7);g.fill()}
  else{const sx=v?390:90,sy=v?150:62,q=g.createRadialGradient(sx,sy,4,sx,sy,90);q.addColorStop(0,'rgba(255,240,180,.95)');q.addColorStop(1,'rgba(255,240,180,0)');g.fillStyle=q;g.fillRect(sx-90,sy-90,180,180);g.fillStyle='#fff3b0';g.beginPath();g.arc(sx,sy,24,0,7);g.fill()}
  g.fillStyle=v===2?'rgba(200,210,255,.75)':'rgba(255,255,255,.88)';
  for(let k=0;k<5;k++){const x=(k*127+i*31)%W,y=34+(k*29)%80;g.beginPath();g.ellipse(x,y,44,13,0,0,7);g.ellipse(x+24,y-9,26,13,0,0,7);g.fill()}
- const sil=v===2?'#141c38':'#2c4a68',sil2=v===2?'#1d2a4d':'#3d6588';
+ const sil=v===2?'rgba(20,28,56,.82)':'rgba(44,74,104,.40)',sil2=v===2?'rgba(29,42,77,.78)':'rgba(61,101,136,.34)';
  const R=(x,y,w,h,col=sil)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  const T=(x,y,w,h,col=sil)=>{g.fillStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(x+w/2,y-h);g.lineTo(x+w,y);g.closePath();g.fill()};
  const C=(x,y,r,col=sil)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
@@ -2208,7 +2212,7 @@ function cityBattleBG(i,v){
   default:bridge(316,190);C(104,hz-122,40,'#f97316');T(78,hz-88,52,44,'#7a3b2e');break;
  }
  if(v===2){g.fillStyle='#ffe58a';for(let k=0;k<42;k++)g.fillRect((k*61+i*13)%W,hz-70+(k*23)%62,4,5)}
- g.fillStyle=grad(hz,H,[a.pal[2],a.pal[0],a.pal[1]]);g.fillRect(0,hz,W,H-hz);
+ g.globalAlpha=.38;g.fillStyle=grad(hz,H,[a.pal[2],a.pal[0],a.pal[1]]);g.fillRect(0,hz,W,H-hz);g.globalAlpha=1;
  g.strokeStyle='rgba(0,0,0,.13)';g.lineWidth=2;for(let k=-10;k<=10;k++){g.beginPath();g.moveTo(W/2+k*16,hz);g.lineTo(W/2+k*72,H);g.stroke()}
  for(let k=1;k<7;k++){const y=hz+(H-hz)*Math.pow(k/7,1.7);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
  for(let k=0;k<46;k++){g.fillStyle=['#fff','#ffe14d','#ff8ab0'][k%3];g.beginPath();g.arc((k*83+i*29)%W,hz+18+(k*47)%180,2+(k%3),0,7);g.fill()}
@@ -2494,8 +2498,6 @@ function groundTile(g,c,x,y,ph){
 /* ===== 美術地表繪製（手繪風：有機海岸線、淺灘漸層、懸崖、石板、泥土路、草地紋理、陰影）===== */
 const GPAL={beach:['#74b84e','#5f9e3e','#9ad064'],coast:['#6cae4a','#56923a','#92c85e'],city:['#66a648','#4f8a36','#8cc25c'],old:['#78b04a','#5e943a','#a0c862'],
  forest:['#4e8e38','#3a742a','#6aaa48'],mount:['#5e9a44','#477e34','#82b65a'],farm:['#7cbc4e','#62a03c','#a2d266'],lake:['#68ac48','#508f38','#8ec65e']};
-const MAPTEX={};['coast','forest','oldtown'].forEach(k=>{const i=new Image();i.src='assets/map-'+k+'.webp';i.onload=()=>{if(ST)buildGround()};MAPTEX[k]=i});
-const TWTEX=new Image();TWTEX.src='assets/taiwan-fantasy.webp';
 function buildGround(){
  const GWc=(W+MG*2)*T0,GHc=(HH+MG*2)*T0,s=T0,th=ST.C.th,pal=(typeof CITY_ART!=='undefined'&&CITY_ART[ST.C.i])?CITY_ART[ST.C.i].pal:(GPAL[th]||GPAL.coast),city=th==='city';
  const X0=-MG,Y0=-MG,X1=W+MG,Y1=HH+MG;
@@ -2568,10 +2570,6 @@ function buildGround(){
   if(R()<.18)for(let k=0;k<3;k++)blob(px+R()*s,py+R()*s,1.4,['#ffffff','#ffe14d','#ff9ac0'][k],.95)}
  // 11. 樹木/建物/山腳的柔和陰影（環境光遮蔽）
  for(const[x,y]of land){const c=T(x,y);if(!'TB^HLXN'.includes(c))continue;const[px,py]=P(x,y);const rg=g.createRadialGradient(px+s/2,py+s*.62,2,px+s/2,py+s*.62,s*.75);rg.addColorStop(0,'rgba(0,20,0,.38)');rg.addColorStop(1,'rgba(0,20,0,0)');g.fillStyle=rg;g.fillRect(px-s/2,py-s/2,s*2,s*2)}
- // 11b. 精緻手繪奇幻地圖質感（依地形選等角城鎮/森林/海岸素材，柔光疊加保留可玩格線）
- {const tk=(th==='forest'||th==='mount'||th==='farm'||th==='lake')?'forest':(th==='old'||th==='city')?'oldtown':'coast';const tx=MAPTEX[tk];
-  if(tx&&tx.complete&&tx.naturalWidth){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=.95;const pat=g.createPattern(tx,'repeat');if(pat){g.fillStyle=pat;g.fillRect(0,0,GWc,GHc)}g.restore();
-   g.save();g.globalCompositeOperation='overlay';g.globalAlpha=.28;g.drawImage(tx,0,0,GWc,GHc);g.restore()}}
  // 12. 兩個動畫相位：浪花與泡沫
  GND=[0,1].map(ph=>{const c=document.createElement('canvas');c.width=GWc;c.height=GHc;const h=c.getContext('2d');h.drawImage(base,0,0);
   const RR=mulberry(99+ph);
@@ -2689,7 +2687,7 @@ function drawTaiwan(g,Wc,Hc,t,o={}){
  for(let k=TH;k>0;k-=1){path(k);g.fillStyle=k>TH*.5?'#5a4a2a':'#7a6236';g.fill()}
  // 地表
  path();g.save();g.clip();
- const lg=g.createLinearGradient(P([120.1,23])[0],0,P([121.7,23])[0],0);lg.addColorStop(0,'#8ad06a');lg.addColorStop(.45,'#5aa84a');lg.addColorStop(1,'#4a9a48');g.fillStyle=lg;g.fillRect(0,0,Wc,Hc);if(TWTEX.complete&&TWTEX.naturalWidth){g.save();g.globalAlpha=.82;g.drawImage(TWTEX,0,0,Wc,Hc);g.globalCompositeOperation='soft-light';g.globalAlpha=.6;g.drawImage(TWTEX,0,0,Wc,Hc);g.restore()}
+ const lg=g.createLinearGradient(P([120.1,23])[0],0,P([121.7,23])[0],0);lg.addColorStop(0,'#8ad06a');lg.addColorStop(.45,'#5aa84a');lg.addColorStop(1,'#4a9a48');g.fillStyle=lg;g.fillRect(0,0,Wc,Hc);
  // 高度起伏（中央山脈）
  RIDGE.forEach((q,k)=>{const[x,y]=P(q),r=sc*(.42+(k===5?.12:0));const gr=g.createRadialGradient(x+r*.15,y,r*.05,x,y,r);gr.addColorStop(0,'rgba(120,96,60,.95)');gr.addColorStop(.45,'rgba(70,110,50,.7)');gr.addColorStop(1,'rgba(70,120,50,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)});
  // 山影（東側較暗、西側高光）
@@ -3402,7 +3400,7 @@ async function battleLoop(){
 }
 async function battle(ids,zone,boss){
  const cnt={};ids.forEach(i=>cnt[i]=(cnt[i]||0)+1);const seen={};
- B={en:ids.map(i=>{seen[i]=(seen[i]||0)+1;return mkEnemy(i,cnt[i]>1?' '+'ABC'[seen[i]-1]:'')}),boss};
+ B={zone,en:ids.map(i=>{seen[i]=(seen[i]||0)+1;return mkEnemy(i,cnt[i]>1?' '+'ABC'[seen[i]-1]:'')}),boss};
  sfx('enc');anim($('#app'),'flash');await sleep(380);
  show('battle');fxResize();playBGM(boss?(ids[0]==='demon'?'final':'boss'):({beach:'battle_coast',coast:'battle_coast',city:'battle_city',old:'battle_forest',forest:'battle_forest',mount:'battle_forest',farm:'battle_coast',lake:'battle_coast',dark:'battle_dark'}[zone==='dungeon'?'dark':ST.C.th]||'battle'));
  $('#b-title').textContent=boss?'⚠️ 頭目戰・'+ST.C.n:ST.C.n;
